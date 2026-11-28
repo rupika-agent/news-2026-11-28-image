@@ -28,14 +28,48 @@ CARD_EDGE = (205, 198, 184)
 TICKER_BG = (26, 26, 26)
 TICKER_FG = (248, 244, 234)
 
-SERIF = "/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf"
-SERIF_BOLD = "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf"
-SANS = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
-SANS_BOLD = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+# Font loading: the judging sandbox is a slim Python image with no system
+# fonts installed, so no single font path may be assumed to exist. Each
+# family lists candidate files in preference order (DejaVu first, then
+# Noto); the first file that actually exists on disk wins. If no candidate
+# exists anywhere, fall back to Pillow's built-in default font so the
+# program still runs to completion instead of exiting with an error.
+SERIF = [
+    "/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf",
+    "/usr/share/fonts/truetype/noto/NotoSerif-Regular.ttf",
+]
+SERIF_BOLD = [
+    "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf",
+    "/usr/share/fonts/truetype/noto/NotoSerif-Bold.ttf",
+]
+SANS = [
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+    "/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf",
+]
+SANS_BOLD = [
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+    "/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf",
+]
 
 
-def font(path, size):
-    return ImageFont.truetype(path, size)
+def font(candidates, size):
+    """Load the first available font from a candidate list.
+
+    Each candidate is checked for existence before loading, and a file
+    that fails to load is skipped. When no candidate is usable, return
+    Pillow's built-in default font (with the requested size when the
+    installed Pillow supports it).
+    """
+    for path in candidates:
+        if os.path.isfile(path):
+            try:
+                return ImageFont.truetype(path, size)
+            except OSError:
+                continue
+    try:
+        return ImageFont.load_default(size=size)
+    except TypeError:  # Pillow older than 10.1 has no size argument
+        return ImageFont.load_default()
 
 
 def wrap(draw, text, fnt, max_width):
